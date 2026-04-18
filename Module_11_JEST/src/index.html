@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Конвертер температур</title>
+
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        background: #121212;
+        color: #e0e0e0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        margin: 0;
+      }
+
+      .container {
+        background: #1e1e1e;
+        padding: 30px;
+        border-radius: 12px;
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4);
+        width: 350px;
+      }
+
+      h2 {
+        margin-top: 0;
+        text-align: center;
+        color: #ffffff;
+      }
+
+      label {
+        display: block;
+        margin-bottom: 8px;
+        font-size: 14px;
+      }
+
+      select,
+      input {
+        width: 100%;
+        padding: 10px;
+        margin-bottom: 15px;
+        border-radius: 8px;
+        border: none;
+        background: #2a2a2a;
+        color: #fff;
+        font-size: 16px;
+      }
+      input {
+        width: 330px;
+      }
+
+      button {
+        width: 100%;
+        padding: 12px;
+        font-size: 16px;
+        font-weight: bold;
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+        background: linear-gradient(135deg, #3a3a3a, #1f1f1f);
+        color: #ffffff;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+        transition:
+          transform 0.2s ease,
+          box-shadow 0.2s ease,
+          background 0.3s ease;
+      }
+
+      button:hover {
+        transform: translateY(-3px);
+        background: linear-gradient(135deg, #505050, #2a2a2a);
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6);
+      }
+
+      .modal {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.6);
+        display: none;
+        justify-content: center;
+        align-items: center;
+      }
+
+      .modal-content {
+        background: #1e1e1e;
+        padding: 25px;
+        border-radius: 12px;
+        width: 300px;
+        text-align: center;
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.5);
+      }
+
+      .modal button {
+        margin-top: 15px;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="container">
+      <h2>Конвертер температур</h2>
+
+      <label>Направление:</label>
+      <select id="direction">
+        <option value="CtoF">Цельсий → Фаренгейт</option>
+        <option value="FtoC">Фаренгейт → Цельсий</option>
+      </select>
+
+      <label>Введите значение:</label>
+      <input type="text" id="inputValue" placeholder="Например: 36.6" />
+
+      <button id="convertBtn">Конвертировать</button>
+    </div>
+
+    <div class="modal" id="modal">
+      <div class="modal-content">
+        <p id="modalText"></p>
+        <button onclick="closeModal()">Закрыть</button>
+      </div>
+    </div>
+
+    <script>
+      function validateNumber(value) {
+        if (typeof value !== "number" || !Number.isFinite(value)) {
+          throw new Error("Input must be a valid number");
+        }
+      }
+
+      function validateAbsoluteZeroC(celsius) {
+        if (celsius < -273.15) {
+          throw new Error("Температура ниже абсолютного нуля (-273.15°C)");
+        }
+      }
+
+      function validateAbsoluteZeroF(fahrenheit) {
+        if (fahrenheit < -459.67) {
+          throw new Error("Температура ниже абсолютного нуля (-459.67°F)");
+        }
+      }
+
+      function toFahrenheit(celsius) {
+        validateNumber(celsius);
+        validateAbsoluteZeroC(celsius);
+        return (celsius * 9) / 5 + 32;
+      }
+
+      function toCelsius(fahrenheit) {
+        validateNumber(fahrenheit);
+        validateAbsoluteZeroF(fahrenheit);
+        return ((fahrenheit - 32) * 5) / 9;
+      }
+
+      function validateInputForUI(value, scale) {
+        if (!value || value.trim() === "") {
+          throw new Error("Поле не может быть пустым");
+        }
+
+        const num = Number(value);
+
+        if (!Number.isFinite(num)) {
+          throw new Error("Введите корректное число");
+        }
+
+        if (scale === "C" && num < -273.15) {
+          throw new Error("Температура ниже абсолютного нуля (-273.15°C)");
+        }
+
+        if (scale === "F" && num < -459.67) {
+          throw new Error("Температура ниже абсолютного нуля (-459.67°F)");
+        }
+
+        return num;
+      }
+
+      function showModal(text) {
+        document.getElementById("modalText").textContent = text;
+        document.getElementById("modal").style.display = "flex";
+      }
+
+      function closeModal() {
+        document.getElementById("modal").style.display = "none";
+        document.getElementById("inputValue").focus();
+      }
+
+      document.getElementById("convertBtn").addEventListener("click", () => {
+        const direction = document.getElementById("direction").value;
+        const input = document.getElementById("inputValue").value;
+
+        try {
+          if (direction === "CtoF") {
+            const c = validateInputForUI(input, "C");
+            const f = toFahrenheit(c);
+            showModal(`${c}°C = ${f.toFixed(2)}°F`);
+          } else {
+            const f = validateInputForUI(input, "F");
+            const c = toCelsius(f);
+            showModal(`${f}°F = ${c.toFixed(2)}°C`);
+          }
+        } catch (e) {
+          showModal("Ошибка: " + e.message);
+        }
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter") return;
+
+        const modal = document.getElementById("modal");
+        const isModalOpen = modal.style.display === "flex";
+
+        if (isModalOpen) {
+          event.preventDefault();
+          closeModal();
+          return;
+        }
+
+        const active = document.activeElement;
+        if (active && active.id === "inputValue") {
+          event.preventDefault();
+          document.getElementById("convertBtn").click();
+        }
+      });
+
+      document.getElementById("inputValue").focus();
+    </script>
+  </body>
+</html>
